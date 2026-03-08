@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>한성기전 단가계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: #f0f2f5;
+  color: #1a1a2e;
+  min-height: 100vh;
+}
+
+/* ── 헤더 ── */
+header {
+  background: #1a1a2e;
+  color: white;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  background: linear-gradient(135deg, #f0a500, #e85d00);
+  width: 40px; height: 40px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+header h1 { font-size: 18px; font-weight: 900; }
+header h1 span { color: #f0a500; }
+.header-date { margin-left: auto; font-size: 12px; color: #888; white-space: nowrap; }
+
+/* ── PC 레이아웃: 좌+우 ── */
+.main {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 20px;
+  padding: 22px 24px;
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+/* ── 카드 ── */
+.card {
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  margin-bottom: 16px;
+}
+.card:last-child { margin-bottom: 0; }
+.card-title {
+  font-size: 14px; font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 16px;
+  padding-bottom: 11px;
+  border-bottom: 2px solid #f0a500;
+  display: flex; align-items: center; gap: 7px;
+}
+
+/* ── 소재 버튼 ── */
+.material-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.mat-btn {
+  padding: 12px 6px;
+  border: 2px solid #e5e5e5;
+  border-radius: 10px;
+  background: white;
+  cursor: pointer;
+  text-align: center;
+  transition: all .18s;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.mat-btn:hover { border-color: #f0a500; background: #fffbf0; }
+.mat-btn.selected {
+  border-color: #f0a500;
+  background: linear-gradient(135deg, #fff4d0, #ffe8a8);
+  box-shadow: 0 2px 8px rgba(240,165,0,0.25);
+}
+.mat-btn .mn { font-size: 13px; font-weight: 700; color: #1a1a2e; display:block; margin-bottom:3px; }
+.mat-btn .mi { font-size: 10px; color: #999; display:block; line-height: 1.4; }
+.mat-btn.selected .mn { color: #b36800; }
+.mat-btn.selected .mi { color: #c47a00; }
+
+/* ── 치수 입력 ── */
+.dim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+.dim-field { display: flex; flex-direction: column; gap: 5px; }
+.dim-field label { font-size: 12px; font-weight: 700; color: #555; }
+.dim-field input {
+  font-size: 22px; font-weight: 700; color: #1a1a2e;
+  background: #f7f9fc;
+  border: 2px solid #e0e0e0;
+  border-radius: 9px;
+  padding: 11px 10px;
+  width: 100%; text-align: center;
+  transition: all .2s;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.dim-field input:focus {
+  outline: none;
+  border-color: #f0a500;
+  box-shadow: 0 0 0 3px rgba(240,165,0,0.13);
+  background: white;
+}
+.dim-field .du { font-size: 11px; color: #bbb; text-align:center; }
+
+/* ── 가공배율 ── */
+.multi-box {
+  background: #f7f9fc;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.multi-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.multi-top .ml { font-size: 13px; font-weight: 700; color: #555; }
+.multi-top .mv { font-size: 26px; font-weight: 900; color: #f0a500; }
+.multi-top .mv small { font-size: 13px; color: #aaa; }
+input[type=range] { width:100%; height:5px; accent-color:#f0a500; cursor:pointer; }
+.multi-bot { display:flex; justify-content:space-between; font-size:11px; color:#bbb; margin-top:5px; }
+
+/* ── 후처리 ── */
+.post-box { background: #f7f9fc; border-radius: 10px; padding: 14px 16px; }
+.post-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.post-top .pl { font-size: 13px; font-weight: 700; color: #555; }
+.toggle-wrap { display:flex; align-items:center; gap:9px; cursor:pointer; }
+.toggle {
+  width: 48px; height: 26px;
+  background: #ccc; border-radius: 13px;
+  position: relative; transition: background .2s; flex-shrink: 0;
+}
+.toggle.on { background: #f0a500; }
+.toggle::after {
+  content:''; position:absolute;
+  width: 20px; height: 20px; background: white;
+  border-radius: 50%; top: 3px; left: 3px;
+  transition: left .2s; box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle.on::after { left: 25px; }
+.tlbl { font-size: 13px; font-weight: 500; color: #888; }
+.toggle.on + .tlbl { color: #b36800; font-weight: 700; }
+.post-opts { display:none; grid-template-columns:repeat(4,1fr); gap:7px; }
+.post-opts.show { display:grid; }
+.post-btn {
+  padding: 9px 4px;
+  border: 2px solid #e0e0e0; border-radius: 9px;
+  background: white; cursor: pointer; text-align: center;
+  transition: all .18s; font-family: 'Noto Sans KR', sans-serif;
+}
+.post-btn:hover { border-color: #f0a500; }
+.post-btn.selected { border-color: #f0a500; background: #fffbf0; }
+.post-btn .pbn { font-size: 12px; font-weight: 700; display:block; }
+.post-btn .pbp { font-size: 10px; color: #aaa; }
+
+/* ── 수량 ── */
+.qty-row { display:flex; align-items:center; gap:10px; }
+.qty-row label { font-size: 13px; font-weight: 700; color: #555; }
+.qty-ctrl { display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:10px; overflow:hidden; }
+.qb { width:40px; height:40px; background:#f7f9fc; border:none; font-size:20px; cursor:pointer; color:#555; transition:background .2s; font-family:'Noto Sans KR',sans-serif; }
+.qb:hover { background:#f0a500; color:white; }
+.qi { width:62px; text-align:center; font-size:18px; font-weight:700; border:none; border-left:2px solid #e0e0e0; border-right:2px solid #e0e0e0; padding:6px; font-family:'Noto Sans KR',sans-serif; }
+.qi:focus { outline:none; background:#fffbf0; }
+.qty-unit { font-size:12px; color:#aaa; }
+
+/* ── 결과 ── */
+.result-box {
+  background: linear-gradient(135deg, #1a1a2e, #252545);
+  border-radius: 14px; padding: 20px; color: white;
+}
+.result-title { font-size:11px; color:#888; text-transform:uppercase; letter-spacing:1px; margin-bottom:14px; }
+.no-input { text-align:center; color:#555; padding:22px 0; font-size:14px; }
+.res-rows { display:flex; flex-direction:column; gap:7px; margin-bottom:14px; }
+.res-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 12px; background:rgba(255,255,255,0.06); border-radius:8px;
+}
+.res-row .rl { font-size:13px; color:#bbb; }
+.res-row .rv { font-size:15px; font-weight:700; color:#7ec8ff; }
+.res-row.dim-row .rv { color:#555; }
+.total-panel {
+  background:rgba(240,165,0,0.12); border:1px solid rgba(240,165,0,0.35);
+  border-radius:12px; padding:14px 16px;
+}
+.price-row { display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; }
+.pc { display:flex; flex-direction:column; }
+.pc .pcl { font-size:10px; color:#aaa; margin-bottom:1px; }
+.pc .pcv { font-weight:900; }
+.pc .pcv small { font-weight:400; color:#aaa; font-size:12px; }
+.p-each .pcv { font-size:24px; color:#f0a500; }
+.p-qty .pcv { font-size:20px; color:#ddd; text-align:center; }
+.p-sep { font-size:22px; color:#555; }
+.p-total .pcv { font-size:30px; color:#3fb950; text-align:right; }
+
+/* ── 기준표 ── */
+.ref-card { position: sticky; top: 70px; }
+.rs-title { font-size:11px; font-weight:700; color:#999; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+.rt { width:100%; border-collapse:collapse; margin-bottom:5px; }
+.rt th { background:#f7f9fc; font-size:11px; font-weight:700; color:#999; padding:6px 8px; text-align:left; border-bottom:1px solid #eee; }
+.rt td { font-size:13px; padding:9px 8px; border-bottom:1px solid #f3f3f3; color:#333; }
+.rt tr:last-child td { border-bottom:none; }
+.rt td.rp { font-weight:700; color:#1a1a2e; text-align:right; cursor:pointer; }
+.rt td.rp:hover { color:#b36800; background:#fffbf0; }
+.rt tr.amat td { background:#fffbf0; }
+.rt tr.amat td.rp { color:#b36800; }
+.rt td.editing input {
+  font-size:13px; font-weight:700; color:#b36800;
+  background:#fffbf0; border:2px solid #f0a500;
+  border-radius:5px; padding:3px 6px;
+  width:85px; text-align:right;
+  font-family:'Noto Sans KR',sans-serif;
+}
+.rt td.editing input:focus { outline:none; }
+.edt { font-size:10px; padding:2px 5px; border:1px solid #ddd; border-radius:4px; background:white; cursor:pointer; color:#aaa; margin-left:4px; font-family:'Noto Sans KR',sans-serif; }
+.edt:hover { border-color:#f0a500; color:#b36800; background:#fffbf0; }
+.edit-hint { font-size:10px; color:#bbb; text-align:right; margin-top:3px; margin-bottom:14px; }
+.formula-box { background:#fffbf0; border:1px solid #f0d080; border-radius:10px; padding:12px 14px; }
+.formula-box .fbt { font-size:12px; font-weight:700; color:#b36800; margin-bottom:7px; }
+.formula-box .fbc { font-size:11px; color:#7a5a00; line-height:2; }
+
+/* ══════════════════════════════════
+   모바일 반응형
+══════════════════════════════════ */
+@media (max-width: 860px) {
+  /* 레이아웃: 세로 단일 컬럼 */
+  .main {
+    grid-template-columns: 1fr;
+    padding: 12px;
+    gap: 0;
+  }
+  /* 기준표는 하단으로 이동 */
+  .ref-col { order: 2; }
+  .calc-col { order: 1; }
+  .ref-card { position: static; }
+
+  /* 소재 버튼: 모바일 4열 유지하되 작게 */
+  .material-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mat-btn { padding: 10px 4px; }
+  .mat-btn .mn { font-size: 12px; }
+  .mat-btn .mi { font-size: 9px; }
+}
+
+@media (max-width: 480px) {
+  header { padding: 12px 14px; }
+  header h1 { font-size: 15px; }
+  .header-date { display: none; }
+
+  .card { padding: 14px; }
+  .card-title { font-size: 13px; margin-bottom: 12px; }
+
+  /* 소재: 모바일에서 2열 */
+  .material-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .mat-btn { padding: 10px 8px; }
+  .mat-btn .mn { font-size: 14px; }
+  .mat-btn .mi { font-size: 11px; }
+
+  /* 치수: 세로 1열 */
+  .dim-grid { grid-template-columns: 1fr; gap: 10px; }
+  .dim-field input { font-size: 26px; padding: 14px; }
+
+  /* 가공배율 */
+  .multi-top .mv { font-size: 28px; }
+
+  /* 후처리: 2열 */
+  .post-opts { grid-template-columns: repeat(2, 1fr) !important; }
+  .post-btn { padding: 10px 6px; }
+  .post-btn .pbn { font-size: 13px; }
+  .post-btn .pbp { font-size: 11px; }
+
+  /* 수량 버튼 크게 */
+  .qb { width: 46px; height: 46px; font-size: 22px; }
+  .qi { width: 70px; font-size: 20px; }
+
+  /* 결과 */
+  .result-box { padding: 16px; }
+  .res-row .rl { font-size: 13px; }
+  .res-row .rv { font-size: 14px; }
+  .p-each .pcv { font-size: 22px; }
+  .p-qty .pcv { font-size: 18px; }
+  .p-total .pcv { font-size: 26px; }
+  .p-sep { font-size: 18px; }
+
+  /* 기준표 테이블 */
+  .rt td, .rt th { font-size: 12px; padding: 8px 6px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚙️</div>
+  <h1>한성기전 <span>단가계산기</span></h1>
+  <div class="header-date" id="hDate"></div>
+</header>
+
+<div class="main">
+
+  <!-- 왼쪽: 계산기 -->
+  <div class="calc-col">
+
+    <div class="card">
+      <div class="card-title">🔩 소재 선택</div>
+      <div class="material-grid" id="matGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📐 치수 입력 (mm)</div>
+      <div class="dim-grid">
+        <div class="dim-field">
+          <label>↕ 두께 (T)</label>
+          <input type="number" id="iT" placeholder="0" min="0" step="0.1"
+            inputmode="decimal" oninput="calc()">
+          <div class="du">밀리미터 mm</div>
+        </div>
+        <div class="dim-field">
+          <label>↔ 가로 (W)</label>
+          <input type="number" id="iW" placeholder="0" min="0" step="1"
+            inputmode="decimal" oninput="calc()">
+          <div class="du">밀리미터 mm</div>
+        </div>
+        <div class="dim-field">
+          <label>↗ 세로 (H)</label>
+          <input type="number" id="iH" placeholder="0" min="0" step="1"
+            inputmode="decimal" oninput="calc()">
+          <div class="du">밀리미터 mm</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚙️ 가공 & 후처리 설정</div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:8px">⚒️ 가공 배율</div>
+        <div class="multi-box">
+          <div class="multi-top">
+            <span class="ml">배율 조정</span>
+            <div class="mv"><span id="mvDisp">5</span> <small>배</small></div>
+          </div>
+          <input type="range" id="multiR" min="1" max="15" step="0.5" value="5"
+            oninput="document.getElementById('mvDisp').textContent=parseFloat(this.value).toFixed(1); calc()">
+          <div class="multi-bot">
+            <span>1배(소재만)</span>
+            <span>5배(일반)</span>
+            <span>15배(복잡)</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:8px">✨ 후처리</div>
+        <div class="post-box">
+          <div class="post-top">
+            <span class="pl">후처리 적용</span>
+            <div class="toggle-wrap" onclick="togglePost()">
+              <div class="toggle" id="postTog"></div>
+              <span class="tlbl" id="postLbl">없음</span>
+            </div>
+          </div>
+          <div class="post-opts" id="postOpts"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:8px">📦 수량</div>
+        <div class="qty-row">
+          <div class="qty-ctrl">
+            <button class="qb" onclick="changeQty(-1)">−</button>
+            <input class="qi" type="number" id="qtyI" value="1" min="1"
+              inputmode="numeric" oninput="calc()">
+            <button class="qb" onclick="changeQty(1)">+</button>
+          </div>
+          <span class="qty-unit">EA</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 결과 -->
+    <div class="result-box">
+      <div class="result-title">📊 산출 결과</div>
+      <div class="no-input" id="noMsg">소재를 선택하고 치수를 입력하세요</div>
+      <div id="resContent" style="display:none">
+        <div class="res-rows">
+          <div class="res-row">
+            <span class="rl">무게</span>
+            <span class="rv" id="rWt">-</span>
+          </div>
+          <div class="res-row">
+            <span class="rl">소재비</span>
+            <span class="rv" id="rMc">-</span>
+          </div>
+          <div class="res-row" id="rProw" style="opacity:0.35">
+            <span class="rl">후처리비 (<span id="rPname">-</span>)</span>
+            <span class="rv" id="rPc">0 원</span>
+          </div>
+          <div class="res-row" style="background:rgba(255,255,255,0.1)">
+            <span class="rl" style="color:#fff;font-weight:700">소재비 + 후처리비</span>
+            <span class="rv" style="color:#fff" id="rBase">-</span>
+          </div>
+          <div class="res-row">
+            <span class="rl">가공비 (<span id="rMlbl">5</span>배)</span>
+            <span class="rv" id="rWk">-</span>
+          </div>
+        </div>
+        <div class="total-panel">
+          <div class="price-row">
+            <div class="pc p-each">
+              <span class="pcl">개당 단가</span>
+              <span class="pcv" id="rUnit">0 <small>원</small></span>
+            </div>
+            <span class="p-sep">×</span>
+            <div class="pc p-qty" style="text-align:center">
+              <span class="pcl">수량</span>
+              <span class="pcv" id="rQty">1 <small>EA</small></span>
+            </div>
+            <span class="p-sep">=</span>
+            <div class="pc p-total">
+              <span class="pcl" style="text-align:right">총 금액</span>
+              <span class="pcv" id="rTot">0 <small>원</small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 오른쪽: 기준표 -->
+  <div class="ref-col">
+    <div class="ref-card card">
+      <div class="card-title">📋 단가 기준표 <small style="font-size:10px;color:#aaa;font-weight:400;margin-left:4px">(클릭 → 수정)</small></div>
+
+      <div class="rs-title">소재 단가 (원/kg)</div>
+      <table class="rt"><thead><tr>
+        <th>소재명</th><th>비중</th><th style="text-align:right">단가</th>
+      </tr></thead>
+      <tbody id="matTbl"></tbody></table>
+      <div class="edit-hint">* 단가 클릭 → 직접 수정 가능</div>
+
+      <div class="rs-title">후처리 단가 (원/kg)</div>
+      <table class="rt"><thead><tr>
+        <th>후처리명</th><th style="text-align:right">단가</th>
+      </tr></thead>
+      <tbody id="postTbl"></tbody></table>
+      <div class="edit-hint">* 거래처마다 다를 경우 수정하세요</div>
+
+      <div class="formula-box">
+        <div class="fbt">💡 확정 계산 공식</div>
+        <div class="fbc">
+          ① 무게 = (T×W×H) × 비중 ÷ 1,000,000<br>
+          ② 소재비 = 무게 × 소재단가<br>
+          ③ 후처리비 = 무게 × 후처리단가<br>
+          ④ 개당단가 = (②+③) × 가공배율<br>
+          ⑤ 총액 = 개당단가 × 수량
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MKEY = 'hs_mat', PKEY = 'hs_post';
+const defMat = [
+  {name:'알루미늄',    d:2.80, p:6000},
+  {name:'철 / SS',    d:7.85, p:800},
+  {name:'스테인리스', d:7.93, p:4500},
+  {name:'동 / 구리',  d:8.90, p:9000},
+  {name:'MC나일론',   d:1.16, p:5000},
+  {name:'경질우레탄', d:1.30, p:7000},
+  {name:'베크라이트', d:1.40, p:4000},
+];
+const defPost = [
+  {name:'아노다이징', p:5500},
+  {name:'아연도금',   p:3000},
+  {name:'니켈도금',   p:6000},
+  {name:'크로멘도금', p:8000},
+];
+
+function load(k,d){ try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;} }
+function save(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch{} }
+
+let mats = load(MKEY, defMat);
+let posts = load(PKEY, defPost);
+let selM = null, selP = null, postOn = false;
+
+const dt = new Date();
+document.getElementById('hDate').textContent =
+  `${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일`;
+
+function renderMatBtns() {
+  const g = document.getElementById('matGrid');
+  g.innerHTML = '';
+  mats.forEach((m, i) => {
+    const b = document.createElement('div');
+    b.className = 'mat-btn' + (selM===i?' selected':'');
+    b.innerHTML = `<span class="mn">${m.name}</span><span class="mi">비중 ${m.d}</span><span class="mi">${m.p.toLocaleString()}원/kg</span>`;
+    b.onclick = () => { selM = i; renderMatBtns(); renderMatTbl(); calc(); };
+    g.appendChild(b);
+  });
+}
+
+function renderPostBtns() {
+  const g = document.getElementById('postOpts');
+  g.innerHTML = '';
+  posts.forEach((p, i) => {
+    const b = document.createElement('div');
+    b.className = 'post-btn' + (selP===i?' selected':'');
+    b.innerHTML = `<span class="pbn">${p.name}</span><span class="pbp">${p.p.toLocaleString()}원/kg</span>`;
+    b.onclick = () => { selP = i; renderPostBtns(); calc(); };
+    g.appendChild(b);
+  });
+}
+
+function togglePost() {
+  postOn = !postOn;
+  document.getElementById('postTog').classList.toggle('on', postOn);
+  document.getElementById('postLbl').textContent = postOn ? '있음' : '없음';
+  document.getElementById('postOpts').classList.toggle('show', postOn);
+  if (!postOn) selP = null;
+  renderPostBtns(); calc();
+}
+
+function renderMatTbl() {
+  const tb = document.getElementById('matTbl');
+  tb.innerHTML = '';
+  mats.forEach((m, i) => {
+    const tr = document.createElement('tr');
+    if (selM===i) tr.className = 'amat';
+    tr.innerHTML = `<td>${m.name}</td><td style="text-align:center">${m.d}</td>
+      <td class="rp" id="mp${i}" onclick="editMP(${i})">${m.p.toLocaleString()} <button class="edt">수정</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function editMP(i) {
+  const td = document.getElementById(`mp${i}`);
+  if (!td || td.classList.contains('editing')) return;
+  td.classList.add('editing');
+  td.innerHTML = `<input type="number" inputmode="numeric" value="${mats[i].p}" id="mpi${i}"
+    onblur="saveMP(${i})" onkeydown="if(event.key==='Enter')saveMP(${i})">`;
+  setTimeout(()=>{ const el=document.getElementById(`mpi${i}`); if(el){el.focus();el.select();} },40);
+}
+function saveMP(i) {
+  const el = document.getElementById(`mpi${i}`);
+  if (!el) return;
+  const v = parseInt(el.value);
+  if (!isNaN(v) && v > 0) { mats[i].p = v; save(MKEY, mats); }
+  renderMatTbl(); renderMatBtns(); calc();
+}
+
+function renderPostTbl() {
+  const tb = document.getElementById('postTbl');
+  tb.innerHTML = '';
+  posts.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.name}</td>
+      <td class="rp" id="pp${i}" onclick="editPP(${i})">${p.p.toLocaleString()} <button class="edt">수정</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+function editPP(i) {
+  const td = document.getElementById(`pp${i}`);
+  if (!td || td.classList.contains('editing')) return;
+  td.classList.add('editing');
+  td.innerHTML = `<input type="number" inputmode="numeric" value="${posts[i].p}" id="ppi${i}"
+    onblur="savePP(${i})" onkeydown="if(event.key==='Enter')savePP(${i})">`;
+  setTimeout(()=>{ const el=document.getElementById(`ppi${i}`); if(el){el.focus();el.select();} },40);
+}
+function savePP(i) {
+  const el = document.getElementById(`ppi${i}`);
+  if (!el) return;
+  const v = parseInt(el.value);
+  if (!isNaN(v) && v > 0) { posts[i].p = v; save(PKEY, posts); }
+  renderPostTbl(); renderPostBtns(); calc();
+}
+
+function changeQty(d) {
+  const inp = document.getElementById('qtyI');
+  inp.value = Math.max(1, (parseInt(inp.value)||1)+d);
+  calc();
+}
+
+function calc() {
+  const T = parseFloat(document.getElementById('iT').value)||0;
+  const W = parseFloat(document.getElementById('iW').value)||0;
+  const H = parseFloat(document.getElementById('iH').value)||0;
+  const multi = parseFloat(document.getElementById('multiR').value)||5;
+  const qty = parseInt(document.getElementById('qtyI').value)||1;
+
+  document.getElementById('rMlbl').textContent = parseFloat(multi).toFixed(1);
+  document.getElementById('rQty').innerHTML = `${qty.toLocaleString()} <small>EA</small>`;
+
+  if (selM===null || T===0 || W===0 || H===0) {
+    document.getElementById('noMsg').style.display = 'block';
+    document.getElementById('resContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('noMsg').style.display = 'none';
+  document.getElementById('resContent').style.display = 'block';
+
+  const m = mats[selM];
+  const wt = T*W*H*m.d/1_000_000;
+  const mc = wt * m.p;
+  let pc = 0;
+
+  if (postOn && selP!==null) {
+    pc = wt * posts[selP].p;
+    document.getElementById('rProw').style.opacity = '1';
+    document.getElementById('rPname').textContent = posts[selP].name;
+    document.getElementById('rPc').textContent = Math.round(pc).toLocaleString() + ' 원';
+  } else {
+    document.getElementById('rProw').style.opacity = '0.35';
+    document.getElementById('rPname').textContent = '-';
+    document.getElementById('rPc').textContent = '0 원';
+  }
+
+  // 확정공식: (소재비 + 후처리비) × 가공배율
+  const base  = mc + pc;
+  const wk    = base * multi;
+  const unit  = base + wk;
+  const total = unit * qty;
+
+  document.getElementById('rWt').textContent   = wt.toFixed(4) + ' kg';
+  document.getElementById('rMc').textContent   = Math.round(mc).toLocaleString() + ' 원';
+  document.getElementById('rBase').textContent = Math.round(base).toLocaleString() + ' 원';
+  document.getElementById('rWk').textContent   = Math.round(wk).toLocaleString() + ' 원';
+  document.getElementById('rUnit').innerHTML   = Math.round(unit).toLocaleString() + ' <small>원</small>';
+  document.getElementById('rTot').innerHTML    = Math.round(total).toLocaleString() + ' <small>원</small>';
+}
+
+renderMatBtns(); renderPostBtns(); renderMatTbl(); renderPostTbl(); calc();
+</script>
+</body>
+</html>
